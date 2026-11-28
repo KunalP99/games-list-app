@@ -52,7 +52,7 @@ export function PlaySessionsList() {
   const state = useContext(SessionsContext)
   if (!state || state.sessions.length < 2 || !state.expanded) return null
   return (
-    <ul className="mt-1 space-y-0.5">
+    <ul data-session-list className="mt-1 space-y-0.5">
       {state.sessions.map(s => (
         <li key={s.startedAt} className="flex items-center gap-2 text-xs text-fg-secondary tabular-nums">
           <span>

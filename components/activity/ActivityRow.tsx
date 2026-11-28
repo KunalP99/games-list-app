@@ -23,7 +23,9 @@ export default function ActivityRow({ item, batchShown = 3 }: { item: ActivityIt
   const gameHref = item.gameId ? `/games/${item.gameId}` : null
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3.5">
+    // With a play session list open, the avatar and cover stay at the top
+    // beside the headline instead of floating to the middle.
+    <div className="flex items-center gap-3 px-4 py-3.5 has-[[data-session-list]]:items-start">
       {/* Avatar — links to the same place as the name, since an
           unclickable avatar beside a clickable name is a papercut */}
       <Link
