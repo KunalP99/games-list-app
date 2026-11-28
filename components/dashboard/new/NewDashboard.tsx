@@ -151,6 +151,7 @@ export default async function NewDashboard({ userId }: { userId: string }) {
   // eslint-disable-next-line react-hooks/purity -- server component: a fresh greeting per page load is the point
   const greeting = GREETINGS[Math.floor(Math.random() * GREETINGS.length)]
   const name = profile?.display_name ?? profile?.username ?? ''
+  const ownedIgdbIds = [...new Set(games.map(g => g.igdb_id).filter((x): x is number => x != null))]
 
   return (
     <div className="space-y-6">
@@ -171,10 +172,9 @@ export default async function NewDashboard({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {/* Search for a game (public edition): opens its store page, /discover/<id>. */}
-      {FEATURES.gameStore && (
-        <GameSearchBar ownedIgdbIds={[...new Set(games.map(g => g.igdb_id).filter((x): x is number => x != null))]} />
-      )}
+      {/* Search for a game: opens its store page, /discover/<id>. Under the
+          greeting in the public edition; above the wheel card in the friends one. */}
+      {FEATURES.gameStore && !FEATURES.wheel && <GameSearchBar ownedIgdbIds={ownedIgdbIds} />}
 
       <div className="flex flex-wrap items-start gap-5">
         {/* Main column */}
@@ -203,6 +203,9 @@ export default async function NewDashboard({ userId }: { userId: string }) {
 
         {/* Right rail — below the main column on narrow screens */}
         <div className="flex-[1_1_300px] min-w-0 space-y-4">
+          {FEATURES.gameStore && FEATURES.wheel && (
+            <GameSearchBar wideLeft ownedIgdbIds={ownedIgdbIds} />
+          )}
           {wheelEnabled && (
             <WheelTurnCard turn={profile?.wheel_turn ?? 'spin'} inProgress={profile?.wheel_session != null} lockedBy={wheelLock} />
           )}

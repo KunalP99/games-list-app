@@ -54,8 +54,8 @@ describe('featuresFor', () => {
     expect(featuresFor('public').friendSystem).toBe(true)
   })
 
-  it('has game search and store pages in the public edition only', () => {
-    expect(featuresFor('friends').gameStore).toBe(false)
+  it('has game search and store pages in both editions', () => {
+    expect(featuresFor('friends').gameStore).toBe(true)
     expect(featuresFor('public').gameStore).toBe(true)
   })
 

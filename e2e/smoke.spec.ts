@@ -116,9 +116,9 @@ test.describe(`smoke (${EDITION} edition), signed in`, () => {
     pages.push(['wheel history', () => '/wheel/history'])
   } else {
     pages.push(['reset password', () => '/reset-password'])
-    // The store page of a game from IGDB (The Witcher 3); needs internet.
-    pages.push(['game store page (IGDB)', () => '/discover/1942'])
   }
+  // The store page of a game from IGDB (The Witcher 3); needs internet.
+  pages.push(['game store page (IGDB)', () => '/discover/1942'])
 
   for (const [name, path] of pages) {
     test(`${name} works`, async () => {
@@ -148,13 +148,15 @@ test.describe(`smoke (${EDITION} edition), signed in`, () => {
       await expectNotFound(page, '/forgot-password')
       await expectNotFound(page, '/reset-password')
       await expectNotFound(page, '/welcome')
-      await expectNotFound(page, '/discover/1942')
     })
 
-    test('the dashboard has no game search in the friends edition', async () => {
+    test('the dashboard\'s game search sits above the wheel card in the friends edition', async () => {
       await page.goto('/dashboard')
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.getByRole('combobox', { name: 'Search for a game' })).toHaveCount(0)
+      const search = page.getByRole('combobox', { name: 'Search for a game' })
+      const wheel = page.getByText('Your wheel turn', { exact: true })
+      await expect(search).toBeVisible()
+      await expect(wheel).toBeVisible()
+      expect((await search.boundingBox())!.y).toBeLessThan((await wheel.boundingBox())!.y)
     })
   }
 })

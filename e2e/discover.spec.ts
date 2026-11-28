@@ -2,12 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { login, TEST_USER_2, EDITION } from './helpers'
 import { admin, userId, befriend, clearFriends, setPrivacy, DEFAULT_PRIVACY, ALEX, SAM } from './db'
 
-// The dashboard's game search and the store page (/discover/<igdbId>), public
-// edition only. Uses the real IGDB (The Witcher 3, IGDB 1942), so it needs
+// The dashboard's game search and the store page (/discover/<igdbId>), both
+// editions. Uses the real IGDB (The Witcher 3, IGDB 1942), so it needs
 // internet and the IGDB keys. Signed in as test-sam.
 
 test.describe.configure({ mode: 'serial' })
-test.skip(EDITION !== 'public', 'game search and store pages are public edition only')
 
 const W3 = 1942
 let page: Page
@@ -76,10 +75,28 @@ test('friends who have it: a friend\'s copy shows, with status and hours', async
   await page.getByRole('button', { name: /1 friend has this/ }).click()
   await expect(page.getByRole('link', { name: /Alex \(test\).*Completed · 120h/ })).toBeVisible()
 
-  // Their privacy still applies: games set to Only me aren't shown.
+  // Public edition: their privacy still applies, games set to Only me aren't
+  // shown. (The friends edition has no privacy settings: everyone sees everything.)
+  if (EDITION !== 'public') return
   await setPrivacy(alexId, { privacy_games: 'only_me' })
   await page.goto(`/discover/${W3}`)
   await expect(page.getByRole('button', { name: /friend has this/ })).toHaveCount(0)
+})
+
+test('a search result\'s Backlog button adds the game without leaving the dashboard', async () => {
+  await clearW3(samId)
+  await page.goto('/dashboard')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('combobox', { name: 'Search for a game' }).fill('witcher 3 wild hunt')
+  const add = page.getByRole('button', { name: 'Add The Witcher 3: Wild Hunt to your backlog' }).first()
+  await expect(add).toBeVisible({ timeout: 20_000 })
+  await add.click()
+  await page.locator('select').filter({ has: page.locator('option', { hasText: 'Select…' }) }).selectOption('Steam')
+  await page.getByRole('button', { name: 'Add to backlog', exact: true }).click()
+  await expect(page.getByRole('option').filter({ hasText: 'The Witcher 3: Wild Hunt' }).first().getByText('In your library')).toBeVisible({ timeout: 20_000 })
+  await expect(page).toHaveURL(/\/dashboard$/)
+  const { data } = await admin().from('games').select('status, igdb_id, platform').eq('user_id', samId).eq('igdb_id', W3)
+  expect(data).toEqual([{ status: 'backlog', igdb_id: W3, platform: 'Steam' }])
 })
 
 // The page has a loading skeleton (loading.tsx), so Next.js has already sent

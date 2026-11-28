@@ -120,9 +120,10 @@ export function featuresFor(edition: Edition) {
      * Look up any game: the dashboard's search bar (all of IGDB) and a
      * store-style page per game at /discover/<igdbId> (trailer, screenshots,
      * IGDB and Steam ratings, DLC and editions, where to buy, friends who have
-     * it, add to your library). The friends edition has neither.
+     * it, add to your library). Both editions: the public one puts the bar
+     * under the greeting, the friends one above the wheel card.
      */
-    gameStore: edition === 'public',
+    gameStore: true,
     /**
      * The profile you make your own (lib/profile-cards.ts): the profile card
      * at the top, then cards you pick, size and drag into place, with the

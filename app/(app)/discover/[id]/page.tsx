@@ -21,7 +21,7 @@ const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long
 const STEAM_TONE = { positive: 'text-blue-700 dark:text-blue-400', mixed: 'text-amber-700 dark:text-amber-400', negative: 'text-red-700 dark:text-red-400' } as const
 
 /**
- * A store-style page for any game on IGDB (public edition, FEATURES.gameStore),
+ * A store-style page for any game on IGDB (FEATURES.gameStore, both editions),
  * opened from the dashboard's search: trailer and screenshots, IGDB and Steam
  * ratings, facts, DLC and editions, where to buy, friends who have it, and
  * adding it to your library. IGDB data via lib/data/store-game.ts (cached).
@@ -45,14 +45,19 @@ export default async function DiscoverGamePage(props: { params: Promise<{ id: st
   const game = await getCachedStoreGame(id)
   if (!game) notFound()
 
-  const friendIds = await getFriendIds(supabase, user.id)
+  // Friends: your friends (public edition); everyone else in the friends
+  // edition, where everyone signed up is a friend.
+  type FriendGame = { user_id: string; status: string; hours_played: number | null }
+  const friendIds = FEATURES.friendSystem ? await getFriendIds(supabase, user.id) : null
   const [devGames, steamSummary, ownedRes, friendGamesRes] = await Promise.all([
     getCachedDeveloperGames(id),
     getSteamReviewSummary(game.steamAppId),
     supabase.from('games').select('id, status, hours_played, title').eq('user_id', user.id).eq('igdb_id', id).order('updated_at', { ascending: false }) as unknown as Promise<{ data: { id: string; status: GameStatus; hours_played: number | null; title: string }[] | null }>,
-    friendIds.length > 0
-      ? supabase.from('games').select('user_id, status, hours_played').eq('igdb_id', id).in('user_id', friendIds) as unknown as Promise<{ data: { user_id: string; status: string; hours_played: number | null }[] | null }>
-      : Promise.resolve({ data: [] as { user_id: string; status: string; hours_played: number | null }[] }),
+    friendIds == null
+      ? supabase.from('games').select('user_id, status, hours_played').eq('igdb_id', id).neq('user_id', user.id) as unknown as Promise<{ data: FriendGame[] | null }>
+      : friendIds.length > 0
+        ? supabase.from('games').select('user_id, status, hours_played').eq('igdb_id', id).in('user_id', friendIds) as unknown as Promise<{ data: FriendGame[] | null }>
+        : Promise.resolve({ data: [] as FriendGame[] }),
   ])
 
   const ownedRow = pickRow(ownedRes.data ?? [])
