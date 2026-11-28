@@ -137,11 +137,13 @@ export default function FriendsCard({
 
       {live.map(p => (
         <WithActions key={p.userId} on={friendSystem} person={{ id: p.userId, username: p.username, displayName: p.displayName }} className="-mx-2.5 mb-2">
-        <Link
-          href={`/games/${p.gameId}`}
-          className={`flex items-center gap-3 rounded-xl bg-emerald-50 p-2.5 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/15 transition-colors ${friendSystem ? 'pr-10' : ''}`}
+        {/* The card opens their profile (a link stretched over it); only the
+            game's title and cover, raised above that link, open the game. */}
+        <div
+          className={`relative flex items-center gap-3 rounded-xl bg-emerald-50 p-2.5 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/15 transition-colors ${friendSystem ? 'pr-10' : ''}`}
         >
-          <span className="relative shrink-0 flex">
+          <Link href={`/users/${encodeURIComponent(p.username)}`} aria-label={`${p.displayName}'s profile`} className="absolute inset-0 rounded-xl" />
+          <span className="pointer-events-none relative shrink-0 flex">
             <TierFrame level={p.level} width={2}>
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white"
@@ -152,15 +154,17 @@ export default function FriendsCard({
             </TierFrame>
             <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface-base bg-emerald-500" />
           </span>
-          <span className="min-w-0 flex-1">
+          <span className="pointer-events-none min-w-0 flex-1">
             <span className="block text-sm font-semibold text-fg-base truncate">{p.displayName}</span>
-            <span className="block text-xs text-fg-secondary truncate">Playing <strong className="font-semibold">{p.gameTitle}</strong></span>
+            <span className="block text-xs text-fg-secondary truncate">Playing <Link href={`/games/${p.gameId}`} className="pointer-events-auto relative z-10 font-semibold hover:underline">{p.gameTitle}</Link></span>
             <LiveIndicator startedAt={p.startedAt} prefix="Live" />
           </span>
           {p.gameImage && (
-            <img src={p.gameImage} alt="" className="h-12 w-9 shrink-0 rounded-md object-cover" />
+            <Link href={`/games/${p.gameId}`} aria-label={p.gameTitle} tabIndex={-1} className="relative z-10 shrink-0 rounded-md hover:opacity-90 transition-opacity">
+              <img src={p.gameImage} alt="" className="h-12 w-9 rounded-md object-cover" />
+            </Link>
           )}
-        </Link>
+        </div>
         </WithActions>
       ))}
 

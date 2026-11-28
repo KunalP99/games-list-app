@@ -7,6 +7,7 @@ All notable changes to **GamesList** are documented here, newest first.
 ## [Unreleased]
 
 ### Added
+- **Friends card: a friend playing now opens their profile.** Only the game's title and cover open the game's page.
 - **Activity rows with their play sessions open** keep the avatar and game cover at the top, beside the headline, instead of centred on the list.
 - **A game's tickets in its banner.** A game's page shows "🎟️ +N earned" next to its status, counting everything that game has earned its owner (completion, bonuses, hours played). Friends see it on your games too (in the public edition, only if your ticket privacy allows). It replaces the line that used to sit lower down the page.
 - **Game search on the friends dashboard.** The search bar from the public edition is now at the top of the right-hand column, above the wheel card: search any game and open its page (trailer, ratings, DLC, where to buy, add it to your Backlog or Playing, and which of your friends have it). Its results open wider, over the main column, and each one has a **+ Backlog** button to add the game straight away (both editions).
