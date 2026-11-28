@@ -53,11 +53,16 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
   const rewardNote = completionReward ? rewardExplanation(completionReward.why, completionReward.tickets, completionReward.xp) : null
 
   // Every ticket this game has earned its owner: completion, bonuses, and the
-  // hours tickets it crossed 25 hours for (lib/hours-tickets.ts). Owner only.
-  const { data: earnedRows } = isOwner && FEATURES.hoursTickets
+  // hours tickets it crossed 25 hours for (lib/hours-tickets.ts). Shown to the
+  // owner and to visitors: the ledger's read rule (can_view 'tickets') decides,
+  // so in the public edition someone whose ticket privacy hides it gets no rows
+  // and no pill; in the friends edition everyone sees it.
+  const { data: earnedRows } = FEATURES.hoursTickets
     ? await (supabase as any).from('ticket_transactions').select('amount').eq('game_id', game.id).eq('user_id', game.user_id).gt('amount', 0) as { data: { amount: number }[] | null }
     : { data: null }
   const ticketsEarned = (earnedRows ?? []).reduce((sum, r) => sum + r.amount, 0)
+  const ticketsPlural = `${ticketsEarned} ticket${ticketsEarned === 1 ? '' : 's'}`
+  const ticketsLabel = `🎟️ +${ticketsEarned} earned`
 
   // Another Playing copy of this game (the Main Game and its multiplayer,
   // say): which one the desktop app counts tracked hours on, and a switch.
@@ -78,6 +83,10 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
         .eq('id', game.user_id)
         .single() as { data: { display_name: string | null; username: string; accent_colour: string | null } | null }
     : { data: null }
+  const ownerName = ownerProfile?.display_name ?? ownerProfile?.username
+  const ticketsTitle = isOwner || !ownerName
+    ? `This game has earned you ${ticketsPlural}`
+    : `This game has earned ${ownerName} ${ticketsPlural}`
 
   const dlcEntries = (((game as any).dlc ?? []) as { name: string; rawg_id: number | null; owned: boolean; removed?: boolean }[])
     .filter(d => !d.removed)
@@ -218,7 +227,12 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-900/20 dark:text-violet-400 dark:border-violet-800">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg> Sequel
                 </span>
+              )}              {ticketsEarned > 0 && (
+                <span title={ticketsTitle} className="text-xs font-semibold text-fg-base">
+                  {ticketsLabel}
+                </span>
               )}
+
             </div>
             {([game.developer, formatDate(game.release_date, game.release_date_precision), game.platform].filter(Boolean).length > 0 || game.steam_deck) && (
               <p className="text-fg-muted text-sm flex items-center gap-1.5 flex-wrap">
@@ -269,7 +283,12 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-white/15 text-white border border-white/25">
                   <svg className="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg> Sequel
                 </span>
+              )}              {ticketsEarned > 0 && (
+                <span title={ticketsTitle} className="text-xs font-semibold text-white drop-shadow">
+                  {ticketsLabel}
+                </span>
               )}
+
             </div>
             {([game.developer, formatDate(game.release_date, game.release_date_precision), game.platform].filter(Boolean).length > 0 || game.steam_deck) && (
               <p className="text-white/80 text-sm drop-shadow flex items-center gap-1.5 flex-wrap">
@@ -451,11 +470,6 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
         </p>
       )}
 
-      {ticketsEarned > 0 && (
-        <p className="text-sm text-fg-muted">
-          🎟️ This game has earned you <strong className="font-semibold text-fg-base">{ticketsEarned} ticket{ticketsEarned === 1 ? '' : 's'}</strong>.
-        </p>
-      )}
 
       {/* Public edition: what completing this game earned, and why */}
       {rewardNote && (
