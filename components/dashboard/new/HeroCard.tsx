@@ -69,7 +69,7 @@ export default function HeroCard({ hero }: { hero: Hero<HeroGame> | null }) {
           </h2>
           {meta && <p className="mt-1 text-sm text-white/80">{meta}</p>}
         </div>
-        <HeroActions gameId={game.id} canComplete={kind === 'playing'} initialFavourite={!!game.is_favourite} />
+        <HeroActions gameId={game.id} canComplete={kind === 'playing'} initialFavourite={!!game.is_favourite} initialHours={game.hours_played} />
       </div>
     </section>
   )

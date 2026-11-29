@@ -188,6 +188,8 @@ export function useGameActions(game: Game) {
       {completing && (
         <CompleteGameModal
           initialFavourite={game.is_favourite}
+          initialHours={game.hours_played}
+          initialAchievementProgress={game.achievement_progress}
           onCancel={() => setCompleting(false)}
           onConfirm={(details: CompletionDetails) => {
             setCompleting(false)

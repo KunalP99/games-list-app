@@ -86,17 +86,22 @@ export type CompletionDetails = {
  */
 export function CompleteGameModal({
   initialFavourite = false,
+  initialHours = null,
+  initialAchievementProgress = null,
   onCancel,
   onConfirm,
 }: {
   initialFavourite?: boolean
+  /** The game's hours so far (tracked or typed), filled in to start with. */
+  initialHours?: number | null
+  initialAchievementProgress?: number | null
   onCancel: () => void
   onConfirm: (details: CompletionDetails) => void
 }) {
   const [mounted, setMounted] = useState(false)
-  const [hours, setHours] = useState('')
+  const [hours, setHours] = useState(initialHours ? String(initialHours) : '')
   const [rating, setRating] = useState<number | null>(null)
-  const [achievementProgress, setAchievementProgress] = useState('')
+  const [achievementProgress, setAchievementProgress] = useState(initialAchievementProgress != null ? String(initialAchievementProgress) : '')
   const [completionDate, setCompletionDate] = useState(() => todayIsoDate())
   const [review, setReview] = useState('')
   const [isFavourite, setIsFavourite] = useState(initialFavourite)
@@ -233,8 +238,12 @@ export default function MarkCompletedButton({
   gameId,
   variant = 'card',
   initialFavourite = false,
+  initialHours = null,
+  initialAchievementProgress = null,
 }: {
   gameId: string
+  initialHours?: number | null
+  initialAchievementProgress?: number | null
   variant?: 'card' | 'detail'
   /** The game's current is_favourite, so the toggle reflects reality rather
    *  than always starting unchecked — a "playing" game can already be
@@ -283,6 +292,8 @@ export default function MarkCompletedButton({
       {showModal && (
         <CompleteGameModal
           initialFavourite={initialFavourite}
+          initialHours={initialHours}
+          initialAchievementProgress={initialAchievementProgress}
           onCancel={() => setShowModal(false)}
           onConfirm={handleConfirm}
         />

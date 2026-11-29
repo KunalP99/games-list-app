@@ -15,10 +15,12 @@ export default function HeroActions({
   gameId,
   canComplete,
   initialFavourite,
+  initialHours,
 }: {
   gameId: string
   canComplete: boolean
   initialFavourite: boolean
+  initialHours: number | null
 }) {
   const router = useRouter()
   const [completing, setCompleting] = useState(false)
@@ -52,6 +54,7 @@ export default function HeroActions({
       {completing && (
         <CompleteGameModal
           initialFavourite={initialFavourite}
+          initialHours={initialHours}
           onCancel={() => setCompleting(false)}
           onConfirm={confirm}
         />
