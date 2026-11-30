@@ -21,9 +21,9 @@ export type FriendSummary = {
   displayName: string
   username: string
   accentColour: string | null
-  completed: number
-  playing: number
-  /** Public edition: shown instead of the game counts. */
+  /** Games completed; null when their games privacy hides them from you (public edition). */
+  completed: number | null
+  /** Public edition: their level, from the friends overview (else tierLevel). */
   level?: number
   /** Their level, for the tier frame round their avatar (both editions). */
   tierLevel: number
@@ -185,7 +185,10 @@ export default function FriendsCard({
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-fg-base truncate">{f.displayName}</span>
                 {/* The profile banner's level badge, a little smaller. */}
-                <LevelBadge level={f.level ?? f.tierLevel} className="mt-1 !text-[9px]" />
+                <span className="mt-1 flex items-center gap-2">
+                  <LevelBadge level={f.level ?? f.tierLevel} className="!text-[9px]" />
+                  {f.completed != null && <span className="text-xs text-fg-muted truncate">{f.completed} completed</span>}
+                </span>
               </span>
             </Link>
             </WithActions>

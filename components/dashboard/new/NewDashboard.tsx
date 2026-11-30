@@ -22,6 +22,8 @@ import { levelProgress } from '@/lib/achievements'
 import { getFriendsOverview, getPlayingNowFor, type FriendsOverview } from '@/lib/data/friends'
 import { hoursTicketProgress } from '@/lib/hours-tickets'
 import { wheelLockGame } from '@/lib/data/wheel-lock'
+import { privacyAllows } from '@/lib/friends'
+import type { PrivacySetting } from '@/lib/database.types'
 
 // How far back sessions are loaded: a year (plus a day's slack for the time
 // zone), for the "Your year" chart. The streak counts within the same window,
@@ -122,17 +124,24 @@ export default async function NewDashboard({ userId }: { userId: string }) {
   // "+4 this week": tickets gained over the same 7 days as "Your week".
   const weekTickets = ticketsEarnedThisWeek(weekTicketsRes.data ?? [])
 
-  // Friends: who's on what, for the card's quiet rows.
-  // (The public edition shows each friend's level instead: no counts needed.)
-  const friendIds = overview ? [] : friendProfiles.map(f => f.id)
-  const { data: friendGames } = friendIds.length > 0
-    ? await (supabase.from('games').select('user_id, status').in('user_id', friendIds) as unknown as Promise<{ data: { user_id: string; status: string }[] | null }>)
-    : { data: [] as { user_id: string; status: string }[] }
-  const counts = new Map<string, { completed: number; playing: number }>()
+  // Friends: how many games each has completed, for the card's rows. The
+  // public edition reads their games privacy too: a friend whose games are
+  // hidden from friends shows no count (the database returns none of their
+  // rows, which would otherwise read as "0 completed").
+  const friendIds = friendProfiles.map(f => f.id)
+  const [{ data: friendGames }, { data: friendPrivacy }] = friendIds.length > 0
+    ? await Promise.all([
+        supabase.from('games').select('user_id, status').in('user_id', friendIds) as unknown as Promise<{ data: { user_id: string; status: string }[] | null }>,
+        overview
+          ? supabase.from('profiles').select('id, privacy_games').in('id', friendIds) as unknown as Promise<{ data: { id: string; privacy_games: PrivacySetting }[] | null }>
+          : Promise.resolve({ data: null }),
+      ])
+    : [{ data: [] as { user_id: string; status: string }[] }, { data: null }]
+  const gamesHidden = new Set((friendPrivacy ?? []).filter(p => !privacyAllows(p.privacy_games, 'friends')).map(p => p.id))
+  const counts = new Map<string, { completed: number }>()
   for (const g of friendGames ?? []) {
-    const c = counts.get(g.user_id) ?? { completed: 0, playing: 0 }
+    const c = counts.get(g.user_id) ?? { completed: 0 }
     if (g.status === 'completed') c.completed++
-    if (g.status === 'playing') c.playing++
     counts.set(g.user_id, c)
   }
   const friends: FriendSummary[] = friendProfiles.map(f => ({
@@ -140,7 +149,7 @@ export default async function NewDashboard({ userId }: { userId: string }) {
     displayName: f.display_name ?? f.username,
     username: f.username,
     accentColour: f.accent_colour,
-    ...(counts.get(f.id) ?? { completed: 0, playing: 0 }),
+    completed: gamesHidden.has(f.id) ? null : counts.get(f.id)?.completed ?? 0,
     // Public edition: their level under their name, not game counts.
     level: overview ? levelProgress(f.xp ?? 0).level : undefined,
     // Both editions: their avatar is framed in their level's tier.

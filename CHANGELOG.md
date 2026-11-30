@@ -7,7 +7,7 @@ All notable changes to **GamesList** are documented here, newest first.
 ## [Unreleased]
 
 ### Added
-- **Friends card shows each friend's level badge** (the profile banner's, a little smaller) instead of their completed and playing counts.
+- **Friends card shows each friend's level badge** (the profile banner's, a little smaller) and how many games they've completed (in the public edition, only when their games privacy lets friends see them).
 - **Wheel turn card, locked:** its button now reads "Go to your Main Game" instead of repeating the game's full title, which wrapped onto two lines.
 - **Mark as Completed starts with the game's hours** (and achievement progress where known), from the dashboard, the ⋯ menu and the game page, instead of an empty box.
 - **Friends card: a friend playing now opens their profile.** Only the game's title and cover open the game's page.
