@@ -52,7 +52,8 @@ export default function WheelTurnCard({ turn, inProgress, lockedBy = null }: {
         href={lockedBy ? `/games/${lockedBy.id}` : '/wheel'}
         className="mt-1 flex items-center justify-center h-11 rounded-lg bg-white text-zinc-900 text-sm font-semibold hover:bg-zinc-100 transition-colors"
       >
-        {lockedBy ? `Go to ${lockedBy.title}` : inProgress ? 'Resume your turn' : copy.cta}
+        {/* The sentence above already names the game: a long title wrapped in here. */}
+        {lockedBy ? 'Go to your Main Game' : inProgress ? 'Resume your turn' : copy.cta}
       </Link>
     </div>
   )

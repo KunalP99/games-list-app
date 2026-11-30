@@ -7,6 +7,7 @@ All notable changes to **GamesList** are documented here, newest first.
 ## [Unreleased]
 
 ### Added
+- **Wheel turn card, locked:** its button now reads "Go to your Main Game" instead of repeating the game's full title, which wrapped onto two lines.
 - **Mark as Completed starts with the game's hours** (and achievement progress where known), from the dashboard, the ⋯ menu and the game page, instead of an empty box.
 - **Friends card: a friend playing now opens their profile.** Only the game's title and cover open the game's page.
 - **Activity rows with their play sessions open** keep the avatar and game cover at the top, beside the headline, instead of centred on the list.
