@@ -11,6 +11,7 @@ import RelationButton from '@/components/friends/RelationButton'
 import PersonAvatar, { initials } from '@/components/friends/PersonAvatar'
 import FriendActions from '@/components/friends/FriendActions'
 import TierFrame from '@/components/profile/TierFrame'
+import LevelBadge from '@/components/profile/LevelBadge'
 
 /** How often the live list is re-read, so friends starting or stopping show up. */
 const REFRESH_MS = 60_000
@@ -183,11 +184,8 @@ export default function FriendsCard({
               </TierFrame>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-fg-base truncate">{f.displayName}</span>
-                <span className="block text-xs text-fg-muted truncate">
-                  {f.level != null
-                    ? `Level ${f.level}`
-                    : `${f.completed} completed${f.playing > 0 ? ` · ${f.playing} playing` : ''}`}
-                </span>
+                {/* The profile banner's level badge, a little smaller. */}
+                <LevelBadge level={f.level ?? f.tierLevel} className="mt-1 !text-[9px]" />
               </span>
             </Link>
             </WithActions>
