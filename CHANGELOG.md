@@ -7,6 +7,9 @@ All notable changes to **GamesList** are documented here, newest first.
 ## [Unreleased]
 
 ### Added
+- **A game's completion XP in its banner**, "+175 XP" in your accent colour beside the tickets earned, both now in the banner's bottom-right corner (top left on a phone). Friends see it too in the friends edition; the owner only in the public edition. Games completed before completion rewards were recorded show none.
+- **Profile banners rotate through games rated 4 stars and up**, not only 5-star ones.
+- **Game page on a phone:** the buttons (Mark as Completed, Mark as DNF, Edit, Delete) sit in a 2×2 grid under the banner instead of on top of the title, and the banner keeps a minimum height so the title and tags fit.
 - **Friends card shows each friend's level badge** (the profile banner's, a little smaller) and how many games they've completed (in the public edition, only when their games privacy lets friends see them).
 - **Wheel turn card, locked:** its button now reads "Go to your Main Game" instead of repeating the game's full title, which wrapped onto two lines.
 - **Mark as Completed starts with the game's hours** (and achievement progress where known), from the dashboard, the ⋯ menu and the game page, instead of an empty box.

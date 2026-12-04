@@ -134,7 +134,7 @@ export default function ProfileHero({
       style={{ backgroundColor: accent }}
     >
       <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
-      {/* Backdrop: a live screenshot of this week's pick from their 5-star
+      {/* Backdrop: a live screenshot of this week's pick from their 4-star-and-up
           games where one could be found (screenshots, unlike key art or box
           art, don't usually carry a baked-in title/logo) — otherwise their
           stored artwork. Falls back to a dark accent gradient when there's

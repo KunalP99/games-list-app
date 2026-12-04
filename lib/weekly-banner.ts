@@ -2,7 +2,7 @@
 //
 // The banner used to be fixed to whichever game had the most hours, which meant
 // it never changed. Instead it now rotates once a week through the games the
-// user rated 5/5. "Random" here is deliberately *deterministic*: the same user
+// user rated 4/5 or more (lib/user-stats.ts). "Random" here is deliberately *deterministic*: the same user
 // sees the same banner all week, everyone loading their profile sees the same
 // one, and it moves on when the week does. A live Math.random() would reshuffle
 // on every request, including between a server render and a refresh.

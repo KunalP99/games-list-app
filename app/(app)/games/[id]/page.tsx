@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { Game } from '@/lib/types'
 import { getRawgScreenshots, getRawgAchievements, getGameExtras, getDeveloperGames, providerIdOf, EMPTY_GAME_EXTRAS } from '@/lib/rawg'
 import type { RawgScreenshot, RawgAchievement, DeveloperGamesInfo } from '@/lib/rawg'
@@ -63,6 +64,17 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
   const ticketsEarned = (earnedRows ?? []).reduce((sum, r) => sum + r.amount, 0)
   const ticketsPlural = `${ticketsEarned} ticket${ticketsEarned === 1 ? '' : 's'}`
   const ticketsLabel = `🎟️ +${ticketsEarned} earned`
+
+  // The XP completing this game earned (completion_rewards, recorded since
+  // batch 3: older completions have no row and show nothing). Only owners can
+  // read that table, so it's read here with the service role: for anyone who
+  // can see the game in the friends edition, and for the owner alone in the
+  // public edition, where no privacy setting covers XP yet.
+  const showXp = game.status === 'completed' && (isOwner || !FEATURES.friendSystem)
+  const { data: xpRow } = showXp
+    ? await (createAdminClient() as any).from('completion_rewards').select('xp').eq('game_id', game.id).eq('user_id', game.user_id).maybeSingle() as { data: { xp: number } | null }
+    : { data: null }
+  const xpEarned = xpRow?.xp ?? 0
 
   // Another Playing copy of this game (the Main Game and its multiplayer,
   // say): which one the desktop app counts tracked hours on, and a switch.
@@ -232,6 +244,11 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
                   {ticketsLabel}
                 </span>
               )}
+              {xpEarned > 0 && (
+                <span title="XP from completing this game" className="text-xs font-semibold text-brand-600 dark:text-brand-400">
+                  +{xpEarned.toLocaleString()} XP
+                </span>
+              )}
 
             </div>
             {([game.developer, formatDate(game.release_date, game.release_date_precision), game.platform].filter(Boolean).length > 0 || game.steam_deck) && (
@@ -282,10 +299,6 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
               {game.is_sequel && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-white/15 text-white border border-white/25">
                   <svg className="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg> Sequel
-                </span>
-              )}              {ticketsEarned > 0 && (
-                <span title={ticketsTitle} className="text-xs font-semibold text-white drop-shadow">
-                  {ticketsLabel}
                 </span>
               )}
 
@@ -364,12 +377,31 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
           return (
             /* Break the banner out of the max-w-2xl column to fill the main
                content area (max-w-6xl = 72rem, minus the layout's px-4). */
-            <div className="relative w-[min(70rem,calc(100vw-2rem))] aspect-[21/9] rounded-xl overflow-hidden shadow-md">
-              <img src={banner} alt={game.title} className="w-full h-full object-cover object-center" />
-              {/* Gradient: strong at the bottom for the overlaid info, clear up top */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
-              <div className="absolute top-3 right-3 flex items-center gap-2">{overlayActions}</div>
-              <div className="absolute bottom-0 left-0 right-0 p-5">{overlayMeta}</div>
+            <div className="space-y-3">
+              {/* On a phone the 21:9 strip is too short for the buttons and the
+                  title together: the buttons move under it (below), and it
+                  keeps a minimum height so the title and tags fit. */}
+              <div className="relative w-[min(70rem,calc(100vw-2rem))] aspect-[21/9] min-h-[240px] sm:min-h-0 rounded-xl overflow-hidden shadow-md">
+                <img src={banner} alt={game.title} className="absolute inset-0 w-full h-full object-cover object-center" />
+                {/* Gradient: strong at the bottom for the overlaid info, clear up top */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
+                <div className="absolute top-3 right-3 hidden sm:flex items-center gap-2">{overlayActions}</div>
+                {/* What this game has earned: bottom right, level with the
+                    title's last line (the title keeps clear of it). On a
+                    phone there's no room beside the title: top left. */}
+                {(ticketsEarned > 0 || xpEarned > 0) && (
+                  <div className="absolute top-4 left-5 sm:top-auto sm:left-auto sm:bottom-5 sm:right-5 flex items-center gap-3 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.9))]">
+                    {ticketsEarned > 0 && (
+                      <span title={ticketsTitle} className="text-xs font-semibold text-white">{ticketsLabel}</span>
+                    )}
+                    {xpEarned > 0 && (
+                      <span title="XP from completing this game" className="text-xs font-semibold text-brand-400">+{xpEarned.toLocaleString()} XP</span>
+                    )}
+                  </div>
+                )}
+                <div className={`absolute bottom-0 left-0 right-0 p-5 ${ticketsEarned > 0 || xpEarned > 0 ? 'sm:pr-48' : ''}`}>{overlayMeta}</div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:hidden [&>*]:w-full [&>*]:text-center [&_button]:w-full [&>*:only-child]:col-span-2">{inlineActions}</div>
             </div>
           )
         }

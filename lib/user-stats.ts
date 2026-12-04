@@ -35,7 +35,7 @@ export type UserStats = {
   ticketsSpent: number
   dnfRate: number | null
   achievementsUnlocked: number
-  /** This week's banner backdrop, rotated through their 5-star games. Provider
+  /** This week's banner backdrop, rotated through their games rated 4 stars or more. Provider
    *  ids are included so the page can try fetching a text-free screenshot for
    *  it (see lib/hero-banner.ts) — artwork_url/cover_image_url are the
    *  guaranteed fallback if that's not possible. */
@@ -126,17 +126,17 @@ export async function computeUserStats(
     ? { title: completedWithHours[completedWithHours.length - 1].title, hours_played: completedWithHours[completedWithHours.length - 1].hours_played! }
     : null
 
-  // Banner backdrop: one of their 5-star games, rotating once a week. Sorted by
+  // Banner backdrop: one of their games rated 4 stars or more, rotating once a week. Sorted by
   // id first because Postgres promises no ordering without an ORDER BY, and
   // pickWeekly indexes into the list — an unstable order would change the
   // banner between requests within the same week.
   const hasArt = (g: RawGame) => Boolean(g.artwork_url || g.cover_image_url)
   const topRated = games
-    .filter(g => g.rating != null && g.rating >= 5 && hasArt(g))
+    .filter(g => g.rating != null && g.rating >= 4 && hasArt(g))
     .sort((a, b) => a.id.localeCompare(b.id))
 
   const heroSource = pickWeekly(topRated, userId, weekIndex())
-    // Nothing rated 5/5 with art yet: fall back to the most-played game that has
+    // Nothing rated 4/5 or more with art yet: fall back to the most-played game that has
     // some, then to any game at all, so the banner is never empty for the sake
     // of it.
     ?? completedWithHours.find(hasArt)
