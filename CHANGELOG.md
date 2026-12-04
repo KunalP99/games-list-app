@@ -7,6 +7,7 @@ All notable changes to **GamesList** are documented here, newest first.
 ## [Unreleased]
 
 ### Added
+- **XP for playing: 3 XP for every tracked hour**, paid as you play (1 XP per 20 minutes; part-hours carry over from game to game), on every game the desktop app tracks, the Main Game included. Completing a tracked game no longer pays the completion bands: it pays 3 XP an hour for any hours that weren't tracked, plus +75 for 100% achievements. Games never tracked still earn their completion XP by length, as before. Tracked hours on unfinished games played so far were paid when this went live. A game's banner shows all the XP it has earned, Playing games included. Public edition: at most 8 hours a day count, and a tracked completion earns no extra XP (its hours already did).
 - **A game's completion XP in its banner**, "+175 XP" in your accent colour beside the tickets earned, both now in the banner's bottom-right corner (top left on a phone). Friends see it too in the friends edition; the owner only in the public edition. Games completed before completion rewards were recorded show none.
 - **Profile banners rotate through games rated 4 stars and up**, not only 5-star ones.
 - **Game page on a phone:** the buttons (Mark as Completed, Mark as DNF, Edit, Delete) sit in a 2×2 grid under the banner instead of on top of the title, and the banner keeps a minimum height so the title and tags fit.

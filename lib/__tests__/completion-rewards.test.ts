@@ -47,7 +47,19 @@ describe('completionReward — friends edition', () => {
     // Its tracked hours already paid as they were played.
     const tracked = completionReward({ ...friends, typedHours: 60, trackedHours: 50 })
     expect(tracked.tickets).toEqual([])
-    expect(tracked.xp).toBe(gameCompletionXp(60, null))
+  })
+
+  it('a game never tracked keeps the completion XP bands', () => {
+    expect(completionReward({ ...friends, typedHours: 70 }).xp).toBe(gameCompletionXp(70, null))
+    expect(completionReward({ ...friends, typedHours: 10, achievementProgress: 100 }).xp).toBe(50 + 75)
+  })
+
+  it('a tracked game earned its XP as it was played: completion pays 3 an hour for the untracked hours, plus 75 at 100%', () => {
+    expect(completionReward({ ...friends, typedHours: 60, trackedHours: 50 }).xp).toBe(30)
+    expect(completionReward({ ...friends, typedHours: 60, trackedHours: 60, achievementProgress: 100 }).xp).toBe(75)
+    expect(completionReward({ ...friends, typedHours: 40, trackedHours: 40 }).xp).toBe(0)
+    // The Main Game too: XP doesn't follow the wheel's ticket rules.
+    expect(completionReward({ ...friends, isWheelGame: true, typedHours: 30, trackedHours: 20 }).xp).toBe(30)
   })
 
   it('ignores every public-edition check', () => {
@@ -65,10 +77,10 @@ describe('completionReward — public edition (verified)', () => {
     expect(r.why).toBe('untracked')
   })
 
-  it('a tracked completion earns its XP by tracked hours and no tickets (the hours paid as they were played)', () => {
+  it('a tracked completion earns nothing more: its hours paid tickets and XP as they were played', () => {
     const r = completionReward({ ...base, trackedHours: 140, typedHours: 5, achievementProgress: 100, isSequel: true })
     expect(r.tickets).toEqual([])
-    expect(r.xp).toBe(gameCompletionXp(140, null))
+    expect(r.xp).toBe(0)
     expect(r.untracked).toBe(false)
     expect(r.why).toBe('tracked')
   })
@@ -76,7 +88,6 @@ describe('completionReward — public edition (verified)', () => {
   it('a tracked completion is not limited per day', () => {
     const r = completionReward({ ...base, trackedHours: 25, untrackedRewardsToday: UNTRACKED_DAILY_LIMIT + 3 })
     expect(r.why).toBe('tracked')
-    expect(r.xp).toBe(gameCompletionXp(25, null))
   })
 
   it('untracked rewards stop at the daily limit', () => {
@@ -112,7 +123,7 @@ describe('rewardExplanation', () => {
 
   it('explains every public-edition outcome', () => {
     expect(rewardExplanation('untracked', 1, 50)).toContain('Earned 1 ticket and 50 XP')
-    expect(rewardExplanation('tracked', 0, 100)).toContain('Earned 100 XP from the hours the desktop app tracked')
+    expect(rewardExplanation('tracked', 0, 0)).toContain('3 XP an hour')
     for (const why of ['not_linked', 'no_date', 'before_joining', 'daily_limit'] as const) {
       expect(rewardExplanation(why, 0, 0)).toMatch(/^No tickets/)
     }

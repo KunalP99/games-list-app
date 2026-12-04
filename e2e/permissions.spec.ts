@@ -66,6 +66,12 @@ test.describe('things users cannot do by hand', () => {
     expect(error).not.toBeNull()
   })
 
+  test('hours XP: the counter function is server-only, its columns and table not writable', async () => {
+    expect((await sam.client.rpc('add_hours_xp', { p_user_id: sam.id, p_game_id: null, p_minutes: 99_999 })).error).not.toBeNull()
+    expect((await sam.client.from('profiles').update({ hours_xp_minutes: 19 }).eq('id', sam.id)).error).toBeTruthy()
+    expect((await sam.client.from('tracked_xp').insert({ game_id: alexGame, user_id: sam.id, xp: 9999 })).error).toBeTruthy()
+  })
+
   test('ticket ledger: no direct inserts', async () => {
     const ins = await sam.client.from('ticket_transactions').insert({ user_id: sam.id, amount: 1000, reason: 'admin_adjustment' })
     expect(ins.error).toBeTruthy()

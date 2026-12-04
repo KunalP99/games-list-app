@@ -70,6 +70,45 @@ test('the public edition counts at most 8 tracked hours a day towards tickets', 
   }
 })
 
+// 3 XP per tracked hour (lib/hours-xp.ts, add_hours_xp): every game, the
+// Main Game too, its own running counter, recorded per game in tracked_xp.
+const xpCounter = () => admin().from('profiles').select('hours_xp_minutes').eq('id', uid).single().then(r => r.data!.hours_xp_minutes as number)
+const trackedXp = (gameId: string) => admin().from('tracked_xp').select('xp').eq('game_id', gameId).maybeSingle().then(r => r.data?.xp ?? 0)
+
+test('tracked hours pay 3 XP an hour, once per checkpoint, wheel games too', async () => {
+  const before = await xpCounter()
+  try {
+    await admin().from('profiles').update({ hours_xp_minutes: 10, hours_xp_day: null, hours_xp_day_minutes: 0 }).eq('id', uid)
+    const id = await games.add({ title: 'ZZ E2E Hours XP', status: 'playing', hours_played: 0 })
+    const body = { clientSessionId: 'e2e-' + randomUUID(), minutes: 60, startedAt: minutesAgo(90), gameId: id }
+    await Promise.all([checkpoint(body), checkpoint(body)])
+    expect(await trackedXp(id), 'an hour is 3 XP, paid once').toBe(3)
+    expect(await xpCounter(), 'the part left over carries on').toBe(10)
+
+    const wheel = await games.add({ title: 'ZZ E2E Wheel XP', status: 'playing', hours_played: 0, assigned_by: uid })
+    await checkpoint({ clientSessionId: 'e2e-' + randomUUID(), minutes: 30, startedAt: minutesAgo(60), gameId: wheel })
+    expect(await trackedXp(wheel), '40 minutes on the counter: 2 XP').toBe(2)
+    expect(await xpCounter()).toBe(0)
+  } finally {
+    await admin().from('profiles').update({ hours_xp_minutes: before }).eq('id', uid)
+  }
+})
+
+test('the public edition counts at most 8 tracked hours a day towards XP', async () => {
+  test.skip(EDITION !== 'public', 'The daily cap is the public edition only.')
+  const before = await xpCounter()
+  try {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })
+    await admin().from('profiles').update({ hours_xp_minutes: 0, hours_xp_day: today, hours_xp_day_minutes: 8 * 60 - 30 }).eq('id', uid)
+    const id = await games.add({ title: 'ZZ E2E XP Cap', status: 'playing', hours_played: 0 })
+    await checkpoint({ clientSessionId: 'e2e-' + randomUUID(), minutes: 120, startedAt: minutesAgo(150), gameId: id })
+    expect(await trackedXp(id), 'only the 30 minutes left today count').toBe(1)
+    expect(await xpCounter()).toBe(10)
+  } finally {
+    await admin().from('profiles').update({ hours_xp_minutes: before, hours_xp_day: null, hours_xp_day_minutes: 0 }).eq('id', uid)
+  }
+})
+
 test('the same checkpoint sent twice at once adds its hours once; later ones add normally', async () => {
   const id = await games.add({ title: 'ZZ E2E Tracked', status: 'playing', hours_played: 2 })
   const body = { clientSessionId: 'e2e-' + randomUUID(), minutes: 60, startedAt: minutesAgo(120), gameId: id }

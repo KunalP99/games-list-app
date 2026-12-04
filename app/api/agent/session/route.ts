@@ -207,6 +207,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (ticketError) console.error(`session: hours tickets for ${game.id} failed: ${ticketError.message}`)
         else hoursTicketsEarned = Number(paid ?? 0)
       }
+      // 3 XP per tracked hour (lib/hours-xp.ts), for every game, the Main
+      // Game too, on its own running counter; the same daily cap as tickets.
+      // Counted once for the same reason. Never fails the checkpoint.
+      const xpCap = FEATURES.hoursTicketDailyCap
+      const { error: xpError } = await (sb as any).rpc('add_hours_xp', {
+        p_user_id: identity.userId,
+        p_game_id: game.id,
+        p_minutes: Math.round(delta * 60),
+        p_daily_cap_minutes: xpCap == null ? null : xpCap * 60,
+        p_day: londonDay(new Date().toISOString()),
+      })
+      if (xpError) console.error(`session: hours XP for ${game.id} failed: ${xpError.message}`)
     }
   }
 

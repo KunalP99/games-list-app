@@ -12,7 +12,10 @@
 //             hours as they were played (1 per 25 tracked hours, lib/hours-
 //             tickets.ts), so its completion pays only for the hours that were
 //             never tracked (`hours_typed`, 1 per 25). Both: +3 at 100%
-//             achievements, +1 for a back-to-back sequel.
+//             achievements, +1 for a back-to-back sequel. XP: a tracked game
+//             earned 3 an hour as it was played (lib/hours-xp.ts), so its
+//             completion pays 3 an hour for the untracked hours, +75 at 100%;
+//             a game never tracked pays the bands (gameCompletionXp).
 //
 //   verified (public edition) — tickets will buy cosmetics, so they come only
 //             from what the site can check:
@@ -21,8 +24,8 @@
 //       (bringing your history over earns achievements and stats, not
 //       tickets or completion XP);
 //     • tracked hours (the desktop app's sessions) already earned tickets as
-//       they were played (1 per 25, at most 8 a UK day), so a tracked
-//       completion earns its XP (by tracked hours) and no tickets; a game
+//       they were played (1 per 25, at most 8 a UK day), and XP (3 an hour,
+//       the same cap), so a tracked completion earns nothing more; a game
 //       with no tracked time earns the basic +1 ticket and base XP, whatever
 //       hours are typed in;
 //     • untracked completions earn at most UNTRACKED_DAILY_LIMIT a UK day;
@@ -32,6 +35,10 @@ import { TICKET_AWARDS } from './constants'
 import { calculateCompletionAwards } from './tickets'
 import { gameCompletionXp } from './achievements'
 import { typedHoursTickets } from './hours-tickets'
+import { typedHoursXp } from './hours-xp'
+
+/** Completion XP added for 100% achievements (gameCompletionXp's bonus). */
+const PERFECT_XP_BONUS = 75
 
 export const UNTRACKED_DAILY_LIMIT = 5
 
@@ -92,7 +99,13 @@ export function completionReward(input: CompletionInput): CompletionReward {
       }
     }
     if (input.isSequel) tickets.push({ reason: 'sequel_back_to_back', amount: TICKET_AWARDS.sequel_back_to_back })
-    return { tickets, xp: gameCompletionXp(input.typedHours, input.achievementProgress), untracked: false, why: 'full' }
+    // XP: a tracked game earned its XP as it was played (lib/hours-xp.ts), so
+    // its completion pays only for the hours never tracked, plus the 100%
+    // bonus; a game never tracked keeps the completion bands.
+    const xp = input.trackedHours >= MIN_TRACKED_HOURS
+      ? typedHoursXp(input.typedHours, input.trackedHours) + (input.achievementProgress === 100 ? PERFECT_XP_BONUS : 0)
+      : gameCompletionXp(input.typedHours, input.achievementProgress)
+    return { tickets, xp, untracked: false, why: 'full' }
   }
 
   if (!input.providerLinked) return nothing('not_linked')
@@ -101,10 +114,10 @@ export function completionReward(input: CompletionInput): CompletionReward {
 
   if (input.trackedHours >= MIN_TRACKED_HOURS) {
     // Tracked time is checked against real elapsed time by the server, and it
-    // already paid its tickets as it was played; it sets the XP.
+    // already paid its tickets and XP as it was played.
     return {
       tickets: [],
-      xp: gameCompletionXp(input.trackedHours, null),
+      xp: 0,
       untracked: false,
       why: 'tracked',
     }
@@ -131,7 +144,7 @@ export function rewardExplanation(why: RewardWhy, tickets: number, xp: number): 
     case 'full':
       return null
     case 'tracked':
-      return `Earned ${xp} XP from the hours the desktop app tracked. Those hours earn tickets as you play: 1 for every 25 hours.`
+      return 'Its tracked hours earned tickets and XP as you played: 1 ticket for every 25 hours and 3 XP an hour.'
     case 'untracked':
       return `Earned ${earned}. Track your play with the desktop app to earn more for longer games.`
     case 'not_linked':

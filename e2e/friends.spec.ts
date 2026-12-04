@@ -228,9 +228,9 @@ test.describe('on the site', () => {
     await alex.goto('/dashboard')
     await expect(friendsCard(alex).getByText('Sam (test)')).toBeVisible()
     await expect(friendsCard(alex).getByText('No friends yet')).toHaveCount(0)
-    // Each friend's level under their name, not game counts.
-    await expect(friendsCard(alex).getByText(/^Level \d+$/)).toBeVisible()
-    await expect(friendsCard(alex).getByText(/completed/)).toHaveCount(0)
+    // Each friend's level badge and completed count under their name.
+    await expect(friendsCard(alex).locator('.level-badge').first()).toBeVisible()
+    await expect(friendsCard(alex).getByText(/^\d+ completed$/).first()).toBeVisible()
   })
 
   test('right-click a friend on the card to remove them', async () => {

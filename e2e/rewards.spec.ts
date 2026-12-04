@@ -60,6 +60,15 @@ test('completion XP is taken back on un-completing, and given once on completing
   expect(await xp(), 'completing again gives the XP once, not twice').toBe(afterFirst)
 })
 
+test('friends: completing a tracked game pays 3 XP an hour for its untracked hours, not the bands', async () => {
+  test.skip(EDITION !== 'friends', 'The public edition pays a tracked completion no XP (tested below).')
+  const id = await games.add({ title: 'ZZ E2E Tracked XP', status: 'playing', hours_played: 30, igdb_id: 1942 })
+  await admin().from('play_sessions').insert({ user_id: uid, game_id: id, client_session_id: 'e2e-tx-' + id, minutes: 1200, started_at: minutesAgo(30 * 60), applied_hours: 20 })
+  await complete(page, id)
+  // 10 hours never tracked: 30 XP (the bands would have paid 100).
+  expect(await reward(id)).toMatchObject({ xp: 30, why: 'full' })
+})
+
 test('two tabs completing the same game at once pay once', async ({ browser }: { browser: Browser }) => {
   const id = await games.add({ title: 'ZZ E2E Double Complete', status: 'playing', hours_played: 30, igdb_id: 1942 })
   const second = await page.context().newPage()
@@ -82,12 +91,12 @@ test('two tabs completing the same game at once pay once', async ({ browser }: {
 test.describe('public edition: verified rewards', () => {
   test.skip(EDITION !== 'public', 'Verified rewards are the public edition\'s rules.')
 
-  test('tracked hours set the XP and pay no completion tickets (they paid as played); typed hours are ignored', async () => {
+  test('a tracked completion pays nothing more (its hours paid tickets and XP as played); typed hours are ignored', async () => {
     const id = await games.add({ title: 'ZZ E2E Tracked', status: 'playing', hours_played: 5000, igdb_id: 1942 })
     await admin().from('play_sessions').insert({ user_id: uid, game_id: id, client_session_id: 'e2e-t-' + id, minutes: 1800, started_at: minutesAgo(40 * 60), applied_hours: 30 })
     await complete(page, id)
-    expect(await reward(id)).toMatchObject({ tickets: 0, xp: 100, why: 'tracked' })
-    await expect(page.getByText(/from the hours the desktop app tracked/)).toBeVisible()
+    expect(await reward(id)).toMatchObject({ tickets: 0, xp: 0, why: 'tracked' })
+    await expect(page.getByText(/3 XP an hour/)).toBeVisible()
   })
 
   test('a game not picked from search earns nothing', async () => {

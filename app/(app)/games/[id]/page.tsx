@@ -65,16 +65,23 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
   const ticketsPlural = `${ticketsEarned} ticket${ticketsEarned === 1 ? '' : 's'}`
   const ticketsLabel = `🎟️ +${ticketsEarned} earned`
 
-  // The XP completing this game earned (completion_rewards, recorded since
-  // batch 3: older completions have no row and show nothing). Only owners can
-  // read that table, so it's read here with the service role: for anyone who
-  // can see the game in the friends edition, and for the owner alone in the
-  // public edition, where no privacy setting covers XP yet.
-  const showXp = game.status === 'completed' && (isOwner || !FEATURES.friendSystem)
-  const { data: xpRow } = showXp
-    ? await (createAdminClient() as any).from('completion_rewards').select('xp').eq('game_id', game.id).eq('user_id', game.user_id).maybeSingle() as { data: { xp: number } | null }
-    : { data: null }
-  const xpEarned = xpRow?.xp ?? 0
+  // The XP this game has earned: from its tracked hours as they were played
+  // (tracked_xp, db/hours-xp.sql) plus its completion (completion_rewards,
+  // recorded since batch 3: older completions have no row). Only owners can
+  // read those tables, so they're read here with the service role: for anyone
+  // who can see the game in the friends edition, and for the owner alone in
+  // the public edition, where no privacy setting covers XP yet.
+  const showXp = isOwner || !FEATURES.friendSystem
+  const admin = showXp ? (createAdminClient() as any) : null
+  const [{ data: trackedXpRow }, { data: xpRow }] = await Promise.all([
+    admin
+      ? admin.from('tracked_xp').select('xp').eq('game_id', game.id).eq('user_id', game.user_id).maybeSingle() as Promise<{ data: { xp: number } | null }>
+      : { data: null },
+    admin && game.status === 'completed'
+      ? admin.from('completion_rewards').select('xp').eq('game_id', game.id).eq('user_id', game.user_id).maybeSingle() as Promise<{ data: { xp: number } | null }>
+      : { data: null },
+  ])
+  const xpEarned = (trackedXpRow?.xp ?? 0) + (xpRow?.xp ?? 0)
 
   // Another Playing copy of this game (the Main Game and its multiplayer,
   // say): which one the desktop app counts tracked hours on, and a switch.
@@ -245,7 +252,7 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
                 </span>
               )}
               {xpEarned > 0 && (
-                <span title="XP from completing this game" className="text-xs font-semibold text-brand-600 dark:text-brand-400">
+                <span title="XP this game has earned" className="text-xs font-semibold text-brand-600 dark:text-brand-400">
                   +{xpEarned.toLocaleString()} XP
                 </span>
               )}
@@ -395,7 +402,7 @@ export default async function GameDetailPage(props: { params: Promise<{ id: stri
                       <span title={ticketsTitle} className="text-xs font-semibold text-white">{ticketsLabel}</span>
                     )}
                     {xpEarned > 0 && (
-                      <span title="XP from completing this game" className="text-xs font-semibold text-brand-400">+{xpEarned.toLocaleString()} XP</span>
+                      <span title="XP this game has earned" className="text-xs font-semibold text-brand-400">+{xpEarned.toLocaleString()} XP</span>
                     )}
                   </div>
                 )}
