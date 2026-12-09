@@ -10,13 +10,11 @@ export type HeroGameImage = {
 }
 
 // Resolves the actual image shown on the profile / My Games banner for this
-// week's hero game (lib/weekly-banner.ts picks which game). Prefers the game's
-// official landscape artwork, then a screenshot (getBannerImages: only real
-// pictures, never a logo, lib/igdb-artworks.ts), rotating daily within the
-// best category the game has. Artwork used to come after screenshots
-// for fear of a baked-in logo under the name, but the Cinematic banner keeps
-// the name on the darkened left, and the first screenshot IGDB returns was
-// often a dull one.
+// week's hero game (lib/weekly-banner.ts picks which game): its key art
+// without a logo, else a screenshot, else other artwork (getBannerImages →
+// bannerPictureIds, lib/igdb-artworks.ts), rotating daily. Plain artwork comes
+// after screenshots because IGDB often files logo-covered key art as plain
+// artwork (Fallout 3: Game of the Year Edition).
 //
 // Falls back to whatever's stored when the game has no provider id (a
 // free-text add) or the fetch comes back empty/fails (getBannerImages returns
@@ -26,9 +24,7 @@ export type HeroGameImage = {
 export async function resolveBannerImage(game: HeroGameImage, now: Date = new Date()): Promise<string | null> {
   const id = providerIdOf(game)
   if (id != null) {
-    // A different picture each day when the game's best category has more
-    // than one (all its key art without a logo, else its artwork, else its
-    // screenshots); just that one when it has one.
+    // A different picture each day when there's more than one.
     const pick = dailyPick(await getBannerImages(id), londonDay(now.toISOString()))
     if (pick) return pick
   }

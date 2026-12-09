@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestCategory, dailyPick, pictureArtworks } from '../igdb-artworks'
+import { bannerPictureIds, bestCategory, dailyPick, pictureArtworks } from '../igdb-artworks'
 
 const art = (image_id: string, artwork_type: number | undefined, width = 1920, height = 1080, alpha_channel = false) =>
   ({ image_id, artwork_type, width, height, alpha_channel })
@@ -72,5 +72,27 @@ describe('dailyPick', () => {
 
   it('gives nothing for an empty list', () => {
     expect(dailyPick([], '2026-11-27')).toBeUndefined()
+  })
+})
+
+describe('bannerPictureIds', () => {
+  const shots = [{ image_id: 's1' }, { image_id: 's2' }]
+  const ids = (r: { id: string }[]) => r.map(p => p.id)
+
+  it('key art without a logo comes first', () => {
+    expect(bannerPictureIds([art('plain', 1), art('key', 2)], shots)).toEqual([{ kind: 'artwork', id: 'key' }])
+  })
+
+  it('screenshots beat plain artwork, which IGDB often files the logo key art under (Fallout 3 GOTY)', () => {
+    expect(bannerPictureIds([art('logo-in-art', 1), art('untyped', undefined)], shots)).toEqual([
+      { kind: 'screenshot', id: 's1' }, { kind: 'screenshot', id: 's2' },
+    ])
+    // Fallout 3: only a logo key art (3) and a logo (7), so its screenshots.
+    expect(ids(bannerPictureIds([art('k3', 3, 1920, 1080, true), art('logo', 7, 2395, 839, true)], shots))).toEqual(['s1', 's2'])
+  })
+
+  it('with no screenshots, falls back to the best other artwork', () => {
+    expect(bannerPictureIds([art('plain', 1), art('concept', 4)], [])).toEqual([{ kind: 'artwork', id: 'plain' }])
+    expect(bannerPictureIds(undefined, undefined)).toEqual([])
   })
 })

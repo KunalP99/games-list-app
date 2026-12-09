@@ -41,6 +41,25 @@ export function bestCategory<T extends IgdbArtwork>(artworks: T[] | undefined): 
   return pictures.filter(a => PICTURE_ARTWORK_RANK[a.artwork_type ?? 1] === best)
 }
 
+/** IGDB's "key art without a logo" type: the only artwork labelled text-free. */
+const KEY_ART_NO_LOGO = 2
+
+/**
+ * What a banner rotates through: the game's key art without a logo, else its
+ * screenshots, else its best other artwork (bestCategory). Plain artwork
+ * (type 1, and older untyped uploads) comes after screenshots because IGDB
+ * often files the title-and-logo key art there: Fallout 3: Game of the Year
+ * Edition's only artwork is a type 1 with "Fallout 3" across it. Screenshots
+ * never carry a logo. Pure; returns image ids.
+ */
+export function bannerPictureIds(artworks: IgdbArtwork[] | undefined, screenshots: { image_id?: string }[] | undefined): { kind: 'artwork' | 'screenshot'; id: string }[] {
+  const keyArt = pictureArtworks(artworks).filter(a => a.artwork_type === KEY_ART_NO_LOGO)
+  if (keyArt.length > 0) return keyArt.map(a => ({ kind: 'artwork' as const, id: a.image_id! }))
+  const shots = (screenshots ?? []).filter(s => s.image_id)
+  if (shots.length > 0) return shots.map(s => ({ kind: 'screenshot' as const, id: s.image_id! }))
+  return bestCategory(artworks).map(a => ({ kind: 'artwork' as const, id: a.image_id! }))
+}
+
 /**
  * Today's pick from a list: a different one each UK day, in order, the same
  * for everyone (so a profile shows the same banner to all its visitors that
