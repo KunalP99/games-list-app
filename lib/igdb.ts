@@ -270,12 +270,23 @@ export async function getGameImages(id: number): Promise<string[]> {
 // day (lib/hero-banner.ts): its key art without a logo, else its screenshots,
 // else its other artwork (bannerPictureIds). Returns [] on failure.
 export async function getBannerImages(id: number): Promise<string[]> {
-  const games = await igdbQuery<IgdbGame>('games',
-    `fields ${ARTWORK_FIELDS}, screenshots.image_id; where id = ${id}; limit 1;`)
-  const g = games[0]
-  if (!g) return []
-  return bannerPictureIds(g.artworks, g.screenshots)
-    .map(p => p.kind === 'artwork' ? bannerUrl(p.id) : screenshotUrl(p.id))
+  return (await getBannerData(id)).images
+}
+
+// The same pictures plus the game's Steam app id, in one query, for the banner
+// chain (lib/banner-sources.ts), which tries Steam's own hero image first.
+// `ok` is false when IGDB couldn't be reached (so the caller doesn't cache it).
+export async function getBannerData(id: number): Promise<{ ok: boolean; images: string[]; steamAppId: number | null }> {
+  const { ok, rows } = await igdbTry<IgdbGame>('games',
+    `fields ${ARTWORK_FIELDS}, screenshots.image_id, external_games.uid, external_games.external_game_source; where id = ${id}; limit 1;`)
+  const g = rows[0]
+  if (!g) return { ok, images: [], steamAppId: null }
+  return {
+    ok,
+    images: bannerPictureIds(g.artworks, g.screenshots)
+      .map(p => p.kind === 'artwork' ? bannerUrl(p.id) : screenshotUrl(p.id)),
+    steamAppId: steamAppIdFrom(g.external_games),
+  }
 }
 
 // ── Gaming-industry events (dashboard "Upcoming Events" card) ────────────────

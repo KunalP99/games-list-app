@@ -46,6 +46,7 @@ export type UserStats = {
     cover_image_url: string | null
     rawg_id: number | null
     igdb_id: number | null
+    steam_appid: number | null
   } | null
   genreData: { genre: string; count: number }[]
   platformData: { platform: string; count: number }[]
@@ -59,7 +60,7 @@ export async function computeUserStats(
   const [gamesRes, ticketsRes, achievementsRes, profileRes] = await Promise.all([
     supabase
       .from('games')
-      .select('id, title, status, hours_played, rating, achievement_progress, completion_date, created_at, genres, platform, image_url, artwork_url, cover_image_url, rawg_id, igdb_id')
+      .select('id, title, status, hours_played, rating, achievement_progress, completion_date, created_at, genres, platform, image_url, artwork_url, cover_image_url, rawg_id, igdb_id, steam_appid')
       .eq('user_id', userId),
     supabase
       .from('ticket_transactions')
@@ -90,6 +91,7 @@ export async function computeUserStats(
     cover_image_url: string | null
     rawg_id: number | null
     igdb_id: number | null
+    steam_appid: number | null
   }
 
   const games: RawGame[] = gamesRes.data ?? []
@@ -152,6 +154,7 @@ export async function computeUserStats(
         cover_image_url: heroSource.cover_image_url,
         rawg_id: heroSource.rawg_id,
         igdb_id: heroSource.igdb_id,
+        steam_appid: heroSource.steam_appid ?? null,
       }
     : null
 
